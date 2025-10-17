@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To-Do List App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 flex items-center justify-center min-h-screen py-12">
+    <div class="w-full max-w-lg mx-auto bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-8">
+        <h1 class="text-3xl font-bold text-center text-gray-800 dark:text-white mb-6">My To-Do List</h1>
+
+        <!-- Form to add a new task -->
+        <form action="{{ url_for('add_task') }}" method="post" class="flex gap-4 mb-8">
+            <input type="text" id="task-input" name="task" class="flex-grow w-full px-4 py-3 bg-gray-50 dark:bg-gray-700 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g., Deploy my Flask app" required>
+            <button type="submit" class="bg-indigo-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
+                Add
+            </button>
+        </form>
+
+        <!-- Active Tasks List -->
+        <div id="active-tasks-container">
+            <h2 class="text-xl font-semibold text-gray-700 dark:text-gray-300 mb-4">Tasks</h2>
+            <ul class="space-y-3">
+                {% if active_tasks %}
+                    {% for task in active_tasks %}
+                    <li class="task-item flex items-center justify-between bg-gray-50 dark:bg-gray-700 p-4 rounded-lg shadow-sm">
+                        <div class="flex items-center gap-4 flex-grow">
+                             <!-- Checkbox to complete task -->
+                            <form action="{{ url_for('toggle_task', task_id=task.id) }}" method="post">
+                                <input type="checkbox" onchange="this.form.submit()" class="h-5 w-5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                            </form>
+                            <!-- Task text display -->
+                            <span id="text-{{ task.id }}" class="text-gray-800 dark:text-gray-200">{{ task.text }}</span>
+                            <!-- Hidden form for editing -->
+                            <form id="edit-form-{{ task.id }}" action="{{ url_for('update_task', task_id=task.id) }}" method="post" class="hidden flex-grow flex gap-2">
+                                <input type="text" name="new_task_text" value="{{ task.text }}" class="flex-grow px-2 py-1 bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 rounded text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                                <button type="submit" class="text-sm bg-green-500 text-white font-semibold px-3 py-1 rounded hover:bg-green-600">Save</button>
+                            </form>
+                        </div>
+                        <div class="flex items-center gap-3">
+                             <!-- Edit button -->
+                            <button onclick="toggleEdit({{ task.id }})" class="text-gray-400 hover:text-blue-500 transition-colors">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                            </button>
+                            <!-- Delete button form -->
+                            <form action="{{ url_for('delete_task', task_id=task.id) }}" method="post">
+                                <button type="submit" class="text-gray-400 hover:text-red-500 transition-colors">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                </button>
+                            </form>
+                        </div>
+                    </li>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-center text-gray-500 dark:text-gray-400">No active tasks. Well done!</p>
+                {% endif %}
+            </ul>
+        </div>
+
+        <!-- Completed Tasks List -->
+        {% if completed_tasks %}
+        <div id="completed-tasks-container" class="mt-8">
+            <h2 class="text-xl font-semibold text-gray-700 dark:text-gray-300 mb-4">Completed</h2>
+             <ul class="space-y-3">
+                {% for task in completed_tasks %}
+                <li class="task-item completed-task flex items-center justify-between bg-gray-50 dark:bg-gray-700 p-4 rounded-lg shadow-sm">
+                    <div class="flex items-center gap-4">
+                        <!-- Checkbox to un-complete task -->
+                        <form action="{{ url_for('toggle_task', task_id=task.id) }}" method="post">
+                            <input type="checkbox" onchange="this.form.submit()" class="h-5 w-5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" checked>
+                        </form>
+                        <span class="text-gray-800 dark:text-gray-200">{{ task.text }}</span>
+                    </div>
+                    <!-- Delete button for completed tasks -->
+                    <form action="{{ url_for('delete_task', task_id=task.id) }}" method="post">
+                        <button type="submit" class="text-gray-400 hover:text-red-500 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                        </button>
+                    </form>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        function toggleEdit(taskId) {
+            const textSpan = document.getElementById(`text-${taskId}`);
+            const editForm = document.getElementById(`edit-form-${taskId}`);
+            
+            // Toggle visibility
+            textSpan.classList.toggle('hidden');
+            editForm.classList.toggle('hidden');
+        }
+    </script>
+</body>
+</html>
+
+

@@ -1,0 +1,17 @@
+body {
+    font-family: 'Inter', sans-serif;
+}
+
+.task-item {
+    transition: background-color 0.2s ease-in-out;
+}
+
+.completed-task {
+    opacity: 0.6;
+}
+
+.completed-task span {
+    text-decoration: line-through;
+}
+
+
